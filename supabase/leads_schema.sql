@@ -40,7 +40,13 @@ create table if not exists public.leads (
 
   status text not null default 'new_request' check (
     status in ('new_request', 'contacted', 'quoted', 'confirmed', 'completed', 'cancelled')
-  )
+  ),
+
+  -- Confirmation step (admin CRM). See leads_confirmation.sql for the
+  -- migration that adds these to an existing table.
+  confirmation_note text,
+  confirmed_at timestamptz,
+  confirmation_email_sent_at timestamptz
 );
 
 comment on table public.leads is 'Leads submitted through the Get a Quote page and the short quote forms embedded across the site.';

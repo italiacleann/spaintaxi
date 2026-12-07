@@ -5,7 +5,7 @@ import { CheckIcon, SearchIcon } from "lucide-react";
 
 import type { Lead, LeadStatus } from "@/lib/leads/types";
 import { leadStatuses, leadStatusLabels } from "@/lib/leads/status";
-import { confirmLead, updateLeadStatus } from "@/app/admin/(dashboard)/actions";
+import { updateLeadStatus } from "@/app/admin/(dashboard)/actions";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -17,57 +17,65 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LeadDetailSheet } from "@/components/admin/lead-detail-sheet";
+import { ConfirmLeadDialog } from "@/components/admin/confirm-lead-dialog";
 import { LeadFormDialog } from "@/components/admin/lead-form-dialog";
 import { DeleteLeadButton } from "@/components/admin/delete-lead-button";
 
 function StatusCell({ lead }: { lead: Lead }) {
   const [isPending, startTransition] = useTransition();
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   function handleStatusChange(status: string | null) {
-    if (!status) return;
+    if (!status || status === lead.status) return;
+
+    // Confirming always goes through the Confirm dialog, so the details can be
+    // checked and the client gets the confirmation email.
+    if (status === "confirmed") {
+      setConfirmOpen(true);
+      return;
+    }
+
     startTransition(() => {
       void updateLeadStatus(lead.id, status as LeadStatus);
     });
   }
 
   return (
-    <Select value={lead.status} onValueChange={handleStatusChange} disabled={isPending}>
-      <SelectTrigger className="h-8 w-[144px]" size="sm">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {leadStatuses.map((status) => (
-          <SelectItem key={status} value={status}>
-            {leadStatusLabels[status]}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <>
+      <Select value={lead.status} onValueChange={handleStatusChange} disabled={isPending}>
+        <SelectTrigger className="h-8 w-[144px]" size="sm">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {leadStatuses.map((status) => (
+            <SelectItem key={status} value={status}>
+              {leadStatusLabels[status]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <ConfirmLeadDialog lead={lead} open={confirmOpen} onOpenChange={setConfirmOpen} />
+    </>
   );
 }
 
 function RowActions({ lead }: { lead: Lead }) {
-  const [isPending, startTransition] = useTransition();
-
-  function handleConfirm() {
-    startTransition(() => {
-      void confirmLead(lead.id, true);
-    });
-  }
-
   return (
     <div className="flex items-center justify-end gap-1">
       {lead.status !== "confirmed" ? (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          disabled={isPending}
-          onClick={handleConfirm}
-          aria-label="Confirm lead"
-          title="Confirm"
-        >
-          <CheckIcon className="size-4 text-primary" />
-        </Button>
+        <ConfirmLeadDialog
+          lead={lead}
+          trigger={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Confirm booking for ${lead.customerName}`}
+              title="Confirm booking"
+            >
+              <CheckIcon className="size-4 text-primary" />
+            </Button>
+          }
+        />
       ) : null}
       <LeadDetailSheet lead={lead} />
       <LeadFormDialog

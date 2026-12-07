@@ -37,6 +37,9 @@ export async function getLeads(): Promise<{ leads: Lead[]; error: string | null 
     flightNumber: row.flight_number,
     notes: row.notes,
     privacyAccepted: row.privacy_accepted,
+    confirmationNote: row.confirmation_note ?? null,
+    confirmedAt: row.confirmed_at ?? null,
+    confirmationEmailSentAt: row.confirmation_email_sent_at ?? null,
   }));
 
   return { leads, error: null };
